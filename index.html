@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="3BLD Speffz" />
+  <meta name="theme-color" content="#0b0d12" />
+  <title>3BLD Speffz 3D Antrenör</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --panel: #141822;
+      --panel-2: #1c2230;
+      --border: #2a3244;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 12px);
+      gap: 8px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+    }
+
+    .seg-group {
+      display: flex;
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    button {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    button.active {
+      background: var(--panel-2);
+      color: var(--text);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    button.pill {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.pill:active {
+      transform: scale(0.96);
+    }
+
+    .viewport-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 280px;
+      background: radial-gradient(circle at center, #161b26 0%, #090b10 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    .overlay-top-left {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .overlay-top-right {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .zoom-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(20, 24, 34, 0.85);
+      backdrop-filter: blur(6px);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .hint-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(11, 13, 18, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .bottom-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .big-letter {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 800;
+      background: var(--panel-2);
+      border: 2px solid var(--accent);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .meta-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .meta-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .tag.buffer {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warn);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .opt-btn {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 800;
+      padding: 12px 0;
+      border-radius: 10px;
+    }
+
+    .opt-btn.correct {
+      background: rgba(34, 197, 94, 0.25);
+      border-color: var(--success);
+      color: #86efac;
+    }
+
+    .opt-btn.wrong {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .score-pill {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--panel-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <div class="seg-group" id="mode-group">
+        <button class="active" data-mode="explore">Keşfet</button>
+        <button data-mode="find-letter">Harf Bul</button>
+        <button data-mode="find-pos">Konum Bul</button>
+      </div>
+
+      <div class="seg-group" id="filter-group">
+        <button class="active" data-filter="all">Tümü (48)</button>
+        <button data-filter="edge">Kenarlar</button>
+        <button data-filter="corner">Köşeler</button>
+      </div>
+
+      <button class="pill" id="toggle-labels-btn">Harfler: Açık</button>
+    </div>
+
+    <div class="viewport-wrap">
+      <div class="overlay-top-left">
+        <button class="pill" id="view-front-btn">Ön-Üst</button>
+        <button class="pill" id="view-back-btn">Arka-Alt (Ş/U/Y/Z)</button>
+        <button class="pill" id="view-reset-btn">Sıfırla</button>
+      </div>
+
+      <div class="overlay-top-right">
+        <button class="zoom-btn" id="zoom-in-btn" title="Yakınlaştır">+</button>
+        <button class="zoom-btn" id="zoom-out-btn" title="Uzaklaştır">−</button>
+      </div>
+
+      <div id="canvas-container"></div>
+      <div class="hint-badge">Beyaz Üstte • Yeşil Önde • Sürükle: Döndür</div>
+    </div>
+
+    <div class="bottom-panel" id="bottom-panel"></div>
+  </div>
+
+  <script>
+    // --- 1. VERİ MODELİ (Özel Türkçe Speffz: Q->Ş, W->Y, X->Z) ---
+    const FACE_CONFIG = {
+      U: { name: "Üst", colorName: "Beyaz", hex: "#ffffff", textHex: "#0f172a", normal: [0, 1, 0] },
+      L: { name: "Sol", colorName: "Turuncu", hex: "#ff6b00", textHex: "#ffffff", normal: [-1, 0, 0] },
+      F: { name: "Ön", colorName: "Yeşil", hex: "#00c853", textHex: "#ffffff", normal: [0, 0, 1] },
+      R: { name: "Sağ", colorName: "Kırmızı", hex: "#ff1744", textHex: "#ffffff", normal: [1, 0, 0] },
+      B: { name: "Arka", colorName: "Mavi", hex: "#2979ff", textHex: "#ffffff", normal: [0, 0, -1] },
+      D: { name: "Alt", colorName: "Sarı", hex: "#ffd600", textHex: "#0f172a", normal: [0, -1, 0] }
+    };
+
+    const STICKER_DEFS = [
+      // Üst (U - Beyaz)
+      { letter: "A", type: "corner", face: "U", pos: [0, 0], xyz: [-1, 1, -1], code: "ULB", colors: "Beyaz / Turuncu / Mavi" },
+      { letter: "a", type: "edge",   face: "U", pos: [1, 0], xyz: [0, 1, -1],  code: "UB",  colors: "Beyaz / Mavi" },
+      { letter: "B", type: "corner", face: "U", pos: [2, 0], xyz: [1, 1, -1],  code: "UBR", colors: "Beyaz / Mavi / Kırmızı" },
+      { letter: "b", type: "edge",   face: "U", pos: [2, 1], xyz: [1, 1, 0],   code: "UR",  colors: "Beyaz / Kırmızı", buffer: "Kenar Tamponu" },
+      { letter: "C", type: "corner", face: "U", pos: [2, 2], xyz: [1, 1, 1],   code: "URF", colors: "Beyaz / Kırmızı / Yeşil" },
+      { letter: "c", type: "edge",   face: "U", pos: [1, 2], xyz: [0, 1, 1],   code: "UF",  colors: "Beyaz / Yeşil" },
+      { letter: "D", type: "corner", face: "U", pos: [0, 2], xyz: [-1, 1, 1],  code: "UFL", colors: "Beyaz / Yeşil / Turuncu" },
+      { letter: "d", type: "edge",   face: "U", pos: [0, 1], xyz: [-1, 1, 0],  code: "UL",  colors: "Beyaz / Turuncu" },
+
+      // Sol (L - Turuncu)
+      { letter: "E", type: "corner", face: "L", pos: [0, 0], xyz: [-1, 1, -1], code: "LUB", colors: "Turuncu / Beyaz / Mavi", buffer: "Köşe Tamponu" },
+      { letter: "e", type: "edge",   face: "L", pos: [1, 0], xyz: [-1, 1, 0],  code: "LU",  colors: "Turuncu / Beyaz" },
+      { letter: "F", type: "corner", face: "L", pos: [2, 0], xyz: [-1, 1, 1],  code: "LUF", colors: "Turuncu / Beyaz / Yeşil" },
+      { letter: "f", type: "edge",   face: "L", pos: [2, 1], xyz: [-1, 0, 1],  code: "LF",  colors: "Turuncu / Yeşil" },
+      { letter: "G", type: "corner", face: "L", pos: [2, 2], xyz: [-1, -1, 1], code: "LFD", colors: "Turuncu / Yeşil / Sarı" },
+      { letter: "g", type: "edge",   face: "L", pos: [1, 2], xyz: [-1, -1, 0], code: "LD",  colors: "Turuncu / Sarı" },
+      { letter: "H", type: "corner", face: "L", pos: [0, 2], xyz: [-1, -1, -1],code: "LDB", colors: "Turuncu / Sarı / Mavi" },
+      { letter: "h", type: "edge",   face: "L", pos: [0, 1], xyz: [-1, 0, -1], code: "LB",  colors: "Turuncu / Mavi" },
+
+      // Ön (F - Yeşil)
+      { letter: "I", type: "corner", face: "F", pos: [0, 0], xyz: [-1, 1, 1],  code: "FUL", colors: "Yeşil / Beyaz / Turuncu" },
+      { letter: "i", type: "edge",   face: "F", pos: [1, 0], xyz: [0, 1, 1],   code: "FU",  colors: "Yeşil / Beyaz" },
+      { letter: "J", type: "corner", face: "F", pos: [2, 0], xyz: [1, 1, 1],   code: "FUR", colors: "Yeşil / Beyaz / Kırmızı" },
+      { letter: "j", type: "edge",   face: "F", pos: [2, 1], xyz: [1, 0, 1],   code: "FR",  colors: "Yeşil / Kırmızı" },
+      { letter: "K", type: "corner", face: "F", pos: [2, 2], xyz: [1, -1, 1],  code: "FRD", colors: "Yeşil / Kırmızı / Sarı" },
+      { letter: "k", type: "edge",   face: "F", pos: [1, 2], xyz: [0, -1, 1],  code: "FD",  colors: "Yeşil / Sarı" },
+      { letter: "L", type: "corner", face: "F", pos: [0, 2], xyz: [-1, -1, 1], code: "FDL", colors: "Yeşil / Sarı / Turuncu" },
+      { letter: "l", type: "edge",   face: "F", pos: [0, 1], xyz: [-1, 0, 1],  code: "FL",  colors: "Yeşil / Turuncu" },
+
+      // Sağ (R - Kırmızı)
+      { letter: "M", type: "corner", face: "R", pos: [0, 0], xyz: [1, 1, 1],   code: "RUF", colors: "Kırmızı / Beyaz / Yeşil" },
+      { letter: "m", type: "edge",   face: "R", pos: [1, 0], xyz: [1, 1, 0],   code: "RU",  colors: "Kırmızı / Beyaz" },
+      { letter: "N", type: "corner", face: "R", pos: [2, 0], xyz: [1, 1, -1],  code: "RUB", colors: "Kırmızı / Beyaz / Mavi" },
+      { letter: "n", type: "edge",   face: "R", pos: [2, 1], xyz: [1, 0, -1],  code: "RB",  colors: "Kırmızı / Mavi" },
+      { letter: "O", type: "corner", face: "R", pos: [2, 2], xyz: [1, -1, -1], code: "RBD", colors: "Kırmızı / Mavi / Sarı" },
+      { letter: "o", type: "edge",   face: "R", pos: [1, 2], xyz: [1, -1, 0],  code: "RD",  colors: "Kırmızı / Sarı" },
+      { letter: "P", type: "corner", face: "R", pos: [0, 2], xyz: [1, -1, 1],  code: "RDF", colors: "Kırmızı / Sarı / Yeşil" },
+      { letter: "p", type: "edge",   face: "R", pos: [0, 1], xyz: [1, 0, 1],   code: "RF",  colors: "Kırmızı / Yeşil" },
+
+      // Arka (B - Mavi: Q yerine Ş)
+      { letter: "Ş", type: "corner", face: "B", pos: [0, 0], xyz: [1, 1, -1],  code: "BUR", colors: "Mavi / Beyaz / Kırmızı" },
+      { letter: "ş", type: "edge",   face: "B", pos: [1, 0], xyz: [0, 1, -1],  code: "BU",  colors: "Mavi / Beyaz" },
+      { letter: "R", type: "corner", face: "B", pos: [2, 0], xyz: [-1, 1, -1], code: "BUL", colors: "Mavi / Beyaz / Turuncu" },
+      { letter: "r", type: "edge",   face: "B", pos: [2, 1], xyz: [-1, 0, -1], code: "BL",  colors: "Mavi / Turuncu" },
+      { letter: "S", type: "corner", face: "B", pos: [2, 2], xyz: [-1, -1, -1],code: "BDL", colors: "Mavi / Sarı / Turuncu" },
+      { letter: "s", type: "edge",   face: "B", pos: [1, 2], xyz: [0, -1, -1], code: "BD",  colors: "Mavi / Sarı" },
+      { letter: "T", type: "corner", face: "B", pos: [0, 2], xyz: [1, -1, -1], code: "BRD", colors: "Mavi / Sarı / Kırmızı" },
+      { letter: "t", type: "edge",   face: "B", pos: [0, 1], xyz: [1, 0, -1],  code: "BR",  colors: "Mavi / Kırmızı" },
+
+      // Alt (D - Sarı: W yerine Y, X yerine Z)
+      { letter: "U", type: "corner", face: "D", pos: [0, 0], xyz: [-1, -1, 1], code: "DFL", colors: "Sarı / Yeşil / Turuncu" },
+      { letter: "u", type: "edge",   face: "D", pos: [1, 0], xyz: [0, -1, 1],  code: "DF",  colors: "Sarı / Yeşil" },
+      { letter: "V", type: "corner", face: "D", pos: [2, 0], xyz: [1, -1, 1],  code: "DFR", colors: "Sarı / Yeşil / Kırmızı" },
+      { letter: "v", type: "edge",   face: "D", pos: [2, 1], xyz: [1, -1, 0],  code: "DR",  colors: "Sarı / Kırmızı" },
+      { letter: "Y", type: "corner", face: "D", pos: [2, 2], xyz: [1, -1, -1], code: "DBR", colors: "Sarı / Mavi / Kırmızı" },
+      { letter: "y", type: "edge",   face: "D", pos: [1, 2], xyz: [0, -1, -1], code: "DB",  colors: "Sarı / Mavi" },
+      { letter: "Z", type: "corner", face: "D", pos: [0, 2], xyz: [-1, -1, -1],code: "DBL", colors: "Sarı / Mavi / Turuncu" },
+      { letter: "z", type: "edge",   face: "D", pos: [0, 1], xyz: [-1, -1, 0], code: "DL",  colors: "Sarı / Turuncu" }
+    ];
+
+    STICKER_DEFS.forEach((s, idx) => {
+      s.id = idx;
+      s.pieceId = s.xyz.join(",");
+    });
+
+    // --- 2. THREE.JS SAHNE KURULUMU ---
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(36, container.clientWidth / container.clientHeight, 0.1, 100);
+    let cameraDist = 8.4;
+    camera.position.set(0, 0, cameraDist);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    container.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.9);
+    dirLight1.position.set(5, 8, 7);
+    scene.add(dirLight1);
+    const dirLight2 = new THREE.DirectionalLight(0x94a3b8, 0.4);
+    dirLight2.position.set(-6, -5, -4);
+    scene.add(dirLight2);
+
+    const cubeGroup = new THREE.Group();
+    scene.add(cubeGroup);
+
+    // Yuvarlatılmış Hız Küpü (Speedcube) Parça Geometrisi (Toplam boyut: 0.84 + 2*0.055 = 0.95)
+    function createRoundedCubieGeometry(size = 0.84, radius = 0.08, bevel = 0.055) {
+      const half = size / 2;
+      const shape = new THREE.Shape();
+      shape.moveTo(-half + radius, -half);
+      shape.lineTo(half - radius, -half);
+      shape.quadraticCurveTo(half, -half, half, -half + radius);
+      shape.lineTo(half, half - radius);
+      shape.quadraticCurveTo(half, half, half - radius, half);
+      shape.lineTo(-half + radius, half);
+      shape.quadraticCurveTo(-half, half, -half, half - radius);
+      shape.lineTo(-half, -half + radius);
+      shape.quadraticCurveTo(-half, -half, -half + radius, -half);
+
+      const geom = new THREE.ExtrudeGeometry(shape, {
+        depth: size,
+        bevelEnabled: true,
+        bevelSegments: 4,
+        steps: 1,
+        bevelSize: bevel,
+        bevelThickness: bevel
+      });
+      geom.center();
+      return geom;
+    }
+
+    const cubieGeom = createRoundedCubieGeometry();
+    const blackPlasticMat = new THREE.MeshStandardMaterial({
+      color: 0x060709,
+      roughness: 0.32,
+      metalness: 0.1
+    });
+
+    for (let x = -1; x <= 1; x++) {
+      for (let y = -1; y <= 1; y++) {
+        for (let z = -1; z <= 1; z++) {
+          if (x === 0 && y === 0 && z === 0) continue;
+          const cubie = new THREE.Mesh(cubieGeom, blackPlasticMat);
+          cubie.position.set(x, y, z);
+          cubeGroup.add(cubie);
+        }
+      }
+    }
+
+    // Çıkartma Dokusu Üretici
+    function makeStickerTexture({ bgHex, textHex, label, showLabel, state = "normal", isCenter = false }) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+
+      const pad = 16;
+      const r = 34;
+      const w = 256 - pad * 2;
+
+      ctx.clearRect(0, 0, 256, 256);
+
+      ctx.beginPath();
+      ctx.moveTo(pad + r, pad);
+      ctx.lineTo(pad + w - r, pad);
+      ctx.quadraticCurveTo(pad + w, pad, pad + w, pad + r);
+      ctx.lineTo(pad + w, pad + w - r);
+      ctx.quadraticCurveTo(pad + w, pad + w, pad + w - r, pad + w);
+      ctx.lineTo(pad + r, pad + w);
+      ctx.quadraticCurveTo(pad, pad + w, pad, pad + w - r);
+      ctx.lineTo(pad, pad + r);
+      ctx.quadraticCurveTo(pad, pad, pad + r, pad);
+      ctx.closePath();
+
+      ctx.fillStyle = bgHex;
+      ctx.fill();
+
+      const grad = ctx.createLinearGradient(0, pad, 0, pad + w);
+      grad.addColorStop(0, "rgba(255,255,255,0.22)");
+      grad.addColorStop(0.5, "rgba(255,255,255,0.0)");
+      grad.addColorStop(1, "rgba(0,0,0,0.12)");
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      if (state === "selected") {
+        ctx.lineWidth = 16;
+        ctx.strokeStyle = "#38bdf8";
+        ctx.stroke();
+      } else if (state === "sibling") {
+        ctx.lineWidth = 12;
+        ctx.strokeStyle = "#f59e0b";
+        ctx.stroke();
+      } else if (state === "correct") {
+        ctx.lineWidth = 16;
+        ctx.strokeStyle = "#22c55e";
+        ctx.stroke();
+      } else if (state === "wrong") {
+        ctx.lineWidth = 16;
+        ctx.strokeStyle = "#ef4444";
+        ctx.stroke();
+      }
+
+      if (showLabel && label) {
+        ctx.fillStyle = textHex;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        if (isCenter) {
+          ctx.font = "700 44px -apple-system, BlinkMacSystemFont, sans-serif";
+          ctx.globalAlpha = 0.72;
+        } else {
+          ctx.font = "800 116px -apple-system, BlinkMacSystemFont, sans-serif";
+        }
+        ctx.fillText(label, 128, 134);
+        ctx.globalAlpha = 1;
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+
+    const stickerMeshes = [];
+    const stickerPlane = new THREE.PlaneGeometry(0.86, 0.86);
+    // Dış parça merkezi (1.0) + yarı kalınlık (0.475) + yüzey boşluğu (0.006) = 1.481
+    const offset = 1.481;
+
+    STICKER_DEFS.forEach((def) => {
+      const fc = FACE_CONFIG[def.face];
+      const mat = new THREE.MeshBasicMaterial({
+        map: makeStickerTexture({
+          bgHex: fc.hex,
+          textHex: fc.textHex,
+          label: def.letter,
+          showLabel: true
+        }),
+        transparent: true,
+        alphaTest: 0.05
+      });
+
+      const mesh = new THREE.Mesh(stickerPlane, mat);
+      const [x, y, z] = def.xyz;
+
+      if (def.face === "F") {
+        mesh.position.set(x, y, offset);
+      } else if (def.face === "B") {
+        mesh.position.set(x, y, -offset);
+        mesh.rotation.y = Math.PI;
+      } else if (def.face === "R") {
+        mesh.position.set(offset, y, z);
+        mesh.rotation.y = Math.PI / 2;
+      } else if (def.face === "L") {
+        mesh.position.set(-offset, y, z);
+        mesh.rotation.y = -Math.PI / 2;
+      } else if (def.face === "U") {
+        mesh.position.set(x, offset, z);
+        mesh.rotation.x = -Math.PI / 2;
+      } else if (def.face === "D") {
+        mesh.position.set(x, -offset, z);
+        mesh.rotation.x = Math.PI / 2;
+      }
+
+      mesh.userData = { sticker: def };
+      cubeGroup.add(mesh);
+      stickerMeshes.push(mesh);
+    });
+
+    // 6 Merkez Parça Çıkartması
+    Object.entries(FACE_CONFIG).forEach(([faceKey, fc]) => {
+      const mat = new THREE.MeshBasicMaterial({
+        map: makeStickerTexture({
+          bgHex: fc.hex,
+          textHex: fc.textHex,
+          label: fc.name,
+          showLabel: true,
+          isCenter: true
+        }),
+        transparent: true,
+        alphaTest: 0.05
+      });
+      const mesh = new THREE.Mesh(stickerPlane, mat);
+      if (faceKey === "F") mesh.position.set(0, 0, offset);
+      if (faceKey === "B") { mesh.position.set(0, 0, -offset); mesh.rotation.y = Math.PI; }
+      if (faceKey === "R") { mesh.position.set(offset, 0, 0); mesh.rotation.y = Math.PI / 2; }
+      if (faceKey === "L") { mesh.position.set(-offset, 0, 0); mesh.rotation.y = -Math.PI / 2; }
+      if (faceKey === "U") { mesh.position.set(0, offset, 0); mesh.rotation.x = -Math.PI / 2; }
+      if (faceKey === "D") { mesh.position.set(0, -offset, 0); mesh.rotation.x = Math.PI / 2; }
+      cubeGroup.add(mesh);
+    });
+
+    // --- 3. DURUM YÖNETİMİ VE EĞİTİM MODLARI ---
+    let currentMode = "explore";
+    let currentFilter = "all";
+    let showLabels = true;
+    let selectedId = 3; // Varsayılan: 'b' (Kenar Tamponu)
+    let targetSticker = null;
+    let feedbackMap = {};
+    let quizOptions = [];
+    let quizAnswered = false;
+    let score = { correct: 0, total: 0, streak: 0 };
+
+    function getFilteredStickers() {
+      if (currentFilter === "all") return STICKER_DEFS;
+      return STICKER_DEFS.filter((s) => s.type === currentFilter);
+    }
+
+    function refreshAllStickerTextures() {
+      const selectedDef = selectedId !== null ? STICKER_DEFS[selectedId] : null;
+
+      stickerMeshes.forEach((mesh) => {
+        const s = mesh.userData.sticker;
+        const fc = FACE_CONFIG[s.face];
+        let state = "normal";
+
+        if (feedbackMap[s.id]) {
+          state = feedbackMap[s.id];
+        } else if (currentMode === "explore" && selectedDef) {
+          if (s.id === selectedDef.id) state = "selected";
+          else if (s.pieceId === selectedDef.pieceId) state = "sibling";
+        } else if (currentMode === "find-letter" && targetSticker && s.id === targetSticker.id) {
+          state = "selected";
+        }
+
+        const shouldShowText =
+          currentMode === "find-letter" && targetSticker && s.id === targetSticker.id && !quizAnswered
+            ? false
+            : showLabels;
+
+        if (mesh.material.map) mesh.material.map.dispose();
+        mesh.material.map = makeStickerTexture({
+          bgHex: fc.hex,
+          textHex: fc.textHex,
+          label: s.letter,
+          showLabel: shouldShowText,
+          state
+        });
+        mesh.material.needsUpdate = true;
+      });
+    }
+
+    function renderBottomPanel() {
+      const panel = document.getElementById("bottom-panel");
+
+      if (currentMode === "explore") {
+        const s = STICKER_DEFS[selectedId] || STICKER_DEFS[3];
+        const fc = FACE_CONFIG[s.face];
+        const siblings = STICKER_DEFS.filter((x) => x.pieceId === s.pieceId && x.id !== s.id)
+          .map((x) => x.letter)
+          .join(", ");
+
+        panel.innerHTML = `
+          <div class="info-row">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="big-letter">${s.letter}</div>
+              <div>
+                <div class="meta-title">${fc.name} Yüzü (${fc.colorName}) • ${s.type === "edge" ? "Kenar" : "Köşe"} (${s.code})</div>
+                <div class="meta-sub">Parça: ${s.colors} • Komşu harfler: <b>${siblings}</b></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              ${s.buffer ? `<span class="tag buffer">${s.buffer}</span>` : ""}
+              <span class="tag">${s.type === "edge" ? "Küçük Harf" : "Büyük Harf"}</span>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (currentMode === "find-letter" && targetSticker) {
+        panel.innerHTML = `
+          <div class="info-row">
+            <div class="meta-title">Vurgulanan <b>${targetSticker.type === "edge" ? "kenar" : "köşe"}</b> çıkartmasının harfi hangisi?</div>
+            <div class="score-pill">Doğru: ${score.correct}/${score.total} • Seri: ${score.streak}</div>
+          </div>
+          <div class="quiz-options">
+            ${quizOptions
+              .map((opt) => {
+                let cls = "opt-btn";
+                if (quizAnswered) {
+                  if (opt === targetSticker.letter) cls += " correct";
+                  else if (opt === quizAnswered) cls += " wrong";
+                }
+                return `<button class="${cls}" data-opt="${opt}">${opt}</button>`;
+              })
+              .join("")}
+          </div>
+        `;
+
+        panel.querySelectorAll(".opt-btn").forEach((btn) => {
+          btn.addEventListener("click", () => handleLetterGuess(btn.dataset.opt));
+        });
+        return;
+      }
+
+      if (currentMode === "find-pos" && targetSticker) {
+        panel.innerHTML = `
+          <div class="info-row">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="big-letter">${targetSticker.letter}</div>
+              <div>
+                <div class="meta-title">Küp üzerinde <b>"${targetSticker.letter}"</b> (${targetSticker.type === "edge" ? "Kenar" : "Köşe"}) çıkartmasına tıkla</div>
+                <div class="meta-sub">Gerekirse küpü çevirip arka ve alt yüzlere bakabilirsin.</div>
+              </div>
+            </div>
+            <div class="score-pill">Doğru: ${score.correct}/${score.total} • Seri: ${score.streak}</div>
+          </div>
+        `;
+      }
+    }
+
+    function nextQuestion() {
+      const pool = getFilteredStickers();
+      let candidate = pool[Math.floor(Math.random() * pool.length)];
+      if (targetSticker && pool.length > 1) {
+        while (candidate.id === targetSticker.id) {
+          candidate = pool[Math.floor(Math.random() * pool.length)];
+        }
+      }
+      targetSticker = candidate;
+      feedbackMap = {};
+      quizAnswered = false;
+
+      if (currentMode === "find-letter") {
+        const distractors = pool
+          .filter((x) => x.letter !== targetSticker.letter)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3)
+          .map((x) => x.letter);
+        quizOptions = [targetSticker.letter, ...distractors].sort(() => Math.random() - 0.5);
+        focusStickerFace(targetSticker);
+      }
+
+      refreshAllStickerTextures();
+      renderBottomPanel();
+    }
+
+    function handleLetterGuess(chosen) {
+      if (quizAnswered || currentMode !== "find-letter") return;
+      quizAnswered = chosen;
+      score.total++;
+      if (chosen === targetSticker.letter) {
+        score.correct++;
+        score.streak++;
+        feedbackMap[targetSticker.id] = "correct";
+      } else {
+        score.streak = 0;
+        feedbackMap[targetSticker.id] = "wrong";
+      }
+      refreshAllStickerTextures();
+      renderBottomPanel();
+      setTimeout(() => {
+        if (currentMode === "find-letter") nextQuestion();
+      }, 950);
+    }
+
+    function handleStickerClick(sticker) {
+      if (currentMode === "explore") {
+        selectedId = sticker.id;
+        refreshAllStickerTextures();
+        renderBottomPanel();
+      } else if (currentMode === "find-pos" && targetSticker && !quizAnswered) {
+        quizAnswered = true;
+        score.total++;
+        if (sticker.id === targetSticker.id) {
+          score.correct++;
+          score.streak++;
+          feedbackMap[sticker.id] = "correct";
+        } else {
+          score.streak = 0;
+          feedbackMap[sticker.id] = "wrong";
+          feedbackMap[targetSticker.id] = "correct";
+        }
+        refreshAllStickerTextures();
+        renderBottomPanel();
+        setTimeout(() => {
+          if (currentMode === "find-pos") nextQuestion();
+        }, 1000);
+      }
+    }
+
+    // --- 4. EKRAN EKSENLİ QUATERNION KONTROLLERİ & ZOOM ---
+    const FRONT_TOP_QUAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.45, -0.58, 0, "XYZ"));
+    const BACK_BOTTOM_QUAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.55, 2.55, 0, "XYZ"));
+
+    cubeGroup.quaternion.copy(FRONT_TOP_QUAT);
+    let targetQuat = null;
+    let velX = 0;
+    let velY = 0;
+
+    function focusStickerFace(sticker) {
+      const nArr = FACE_CONFIG[sticker.face].normal;
+      const localNormal = new THREE.Vector3(nArr[0], nArr[1], nArr[2]);
+      const worldNormal = localNormal.clone().applyQuaternion(cubeGroup.quaternion).normalize();
+      const desiredDir = new THREE.Vector3(0.18, 0.22, 1.0).normalize();
+      const delta = new THREE.Quaternion().setFromUnitVectors(worldNormal, desiredDir);
+      targetQuat = delta.multiply(cubeGroup.quaternion).normalize();
+      velX = 0;
+      velY = 0;
+    }
+
+    let isDragging = false;
+    let dragMoved = false;
+    let prevX = 0;
+    let prevY = 0;
+    let startX = 0;
+    let startY = 0;
+    let pinchStartDist = 0;
+    let pinchStartCamDist = cameraDist;
+
+    const worldXAxis = new THREE.Vector3(1, 0, 0);
+    const worldYAxis = new THREE.Vector3(0, 1, 0);
+
+    function applyScreenRotation(dx, dy) {
+      const speed = 0.0052;
+      const qY = new THREE.Quaternion().setFromAxisAngle(worldYAxis, dx * speed);
+      const qX = new THREE.Quaternion().setFromAxisAngle(worldXAxis, dy * speed);
+      cubeGroup.quaternion.premultiply(qY);
+      cubeGroup.quaternion.premultiply(qX);
+      cubeGroup.quaternion.normalize();
+    }
+
+    const domEl = renderer.domElement;
+
+    domEl.addEventListener("pointerdown", (e) => {
+      targetQuat = null;
+      isDragging = true;
+      dragMoved = false;
+      startX = prevX = e.clientX;
+      startY = prevY = e.clientY;
+      velX = 0;
+      velY = 0;
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - prevX;
+      const dy = e.clientY - prevY;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) {
+        dragMoved = true;
+      }
+      if (dragMoved) {
+        applyScreenRotation(dx, dy);
+        velX = dx * 0.35;
+        velY = dy * 0.35;
+      }
+      prevX = e.clientX;
+      prevY = e.clientY;
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (!dragMoved) {
+        pickSticker(e.clientX, e.clientY);
+      }
+    });
+
+    domEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        isDragging = false;
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartCamDist = cameraDist;
+      }
+    }, { passive: true });
+
+    domEl.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        const scale = pinchStartDist / dist;
+        setZoom(pinchStartCamDist * scale);
+      }
+    }, { passive: true });
+
+    domEl.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      setZoom(cameraDist + e.deltaY * 0.005);
+    }, { passive: false });
+
+    function setZoom(newDist) {
+      cameraDist = Math.max(5.2, Math.min(13.5, newDist));
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function pickSticker(clientX, clientY) {
+      const rect = domEl.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObjects(stickerMeshes);
+      if (hits.length > 0) {
+        handleStickerClick(hits[0].object.userData.sticker);
+      }
+    }
+
+    // --- 5. ARAYÜZ BUTON BAĞLANTILARI ---
+    document.querySelectorAll("#mode-group button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#mode-group button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        feedbackMap = {};
+        if (currentMode === "explore") {
+          targetSticker = null;
+          showLabels = true;
+          document.getElementById("toggle-labels-btn").textContent = "Harfler: Açık";
+          refreshAllStickerTextures();
+          renderBottomPanel();
+        } else {
+          if (currentMode === "find-pos") {
+            showLabels = false;
+            document.getElementById("toggle-labels-btn").textContent = "Harfler: Kapalı";
+          }
+          nextQuestion();
+        }
+      });
+    });
+
+    document.querySelectorAll("#filter-group button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#filter-group button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        if (currentMode !== "explore") nextQuestion();
+      });
+    });
+
+    document.getElementById("toggle-labels-btn").addEventListener("click", (e) => {
+      showLabels = !showLabels;
+      e.target.textContent = showLabels ? "Harfler: Açık" : "Harfler: Kapalı";
+      refreshAllStickerTextures();
+    });
+
+    document.getElementById("view-front-btn").addEventListener("click", () => {
+      velX = velY = 0;
+      targetQuat = FRONT_TOP_QUAT.clone();
+    });
+
+    document.getElementById("view-back-btn").addEventListener("click", () => {
+      velX = velY = 0;
+      targetQuat = BACK_BOTTOM_QUAT.clone();
+    });
+
+    document.getElementById("view-reset-btn").addEventListener("click", () => {
+      velX = velY = 0;
+      targetQuat = FRONT_TOP_QUAT.clone();
+      setZoom(8.4);
+    });
+
+    document.getElementById("zoom-in-btn").addEventListener("click", () => setZoom(cameraDist - 0.9));
+    document.getElementById("zoom-out-btn").addEventListener("click", () => setZoom(cameraDist + 0.9));
+
+    window.addEventListener("resize", () => {
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    });
+
+    // --- 6. ANİMASYON DÖNGÜSÜ ---
+    function animate() {
+      requestAnimationFrame(animate);
+
+      if (targetQuat) {
+        cubeGroup.quaternion.slerp(targetQuat, 0.14);
+        if (cubeGroup.quaternion.angleTo(targetQuat) < 0.005) {
+          cubeGroup.quaternion.copy(targetQuat);
+          targetQuat = null;
+        }
+      } else if (!isDragging && (Math.abs(velX) > 0.02 || Math.abs(velY) > 0.02)) {
+        applyScreenRotation(velX, velY);
+        velX *= 0.88;
+        velY *= 0.88;
+      }
+
+      camera.position.z += (cameraDist - camera.position.z) * 0.16;
+      renderer.render(scene, camera);
+    }
+
+    refreshAllStickerTextures();
+    renderBottomPanel();
+    animate();
+  </script>
+</body>
+</html>
